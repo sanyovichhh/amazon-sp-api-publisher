@@ -8,8 +8,6 @@ def build_payload(schema, product, product_type, requirements, marketplace_id="A
 
     # ONLY the 20 fields from the spreadsheet
     attributes = {
-        # Field 1: sku (not used in attributes, used in payload top-level)
-        
         # Field 20: upc -> externally_assigned_product_identifier
         "externally_assigned_product_identifier": [{
             "type": "upc",
@@ -134,25 +132,18 @@ def build_payload(schema, product, product_type, requirements, marketplace_id="A
     # Спочатку видаляємо поля, яких немає в схемі
     fields_to_remove = [field for field in list(attributes.keys()) if field not in attr]
     for field in fields_to_remove:
-        # print(f"❌ Видалено поле '{field}' (немає в схемі)")
         del attributes[field]
     
     # Не додаємо "умовно обов'язкові" поля як порожні значення
     # Це викликає помилки валідації, якщо поля мають обмеження на мінімальну кількість елементів
     # Краще не надсилати поле взагалі, ніж надсилати порожнє значення
     
-    print(f"\n📋 Всього полів у схемі: {len(attr)}")
-    print(f"📋 Обов'язкових полів: {len(required)}")
-    print(f"📋 Наявних полів в attributes: {len(attributes)}")
-    
     missing_required = [field for field in required if field not in attributes]
-    print(f"⚠️  Відсутніх обов'язкових полів: {len(missing_required)}\n")
     
     # Обробляємо обов'язкові поля (показуємо попередження про відсутні)
     for field_name in required:
         if field_name not in attributes:
             # Не додаємо порожні значення автоматично, це зробить валідатор
-            # print(f"⚠️  Відсутнє обов'язкове поле: '{field_name}' - буде автоматично заповнено валідатором")
             pass
     
     # Перевіряємо ВСІ поля в attributes і приводимо їх до правильного типу
@@ -167,7 +158,6 @@ def build_payload(schema, product, product_type, requirements, marketplace_id="A
                     attributes[field_name] = [attributes[field_name]]
                 else:
                     attributes[field_name] = []
-                print(f"🔄 Перетворено '{field_name}' в масив")
     
     payload["attributes"] = attributes
     return payload

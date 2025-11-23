@@ -409,10 +409,6 @@ def validate_payload(payload, product_schema, auto_fix=True, max_retries=50, mar
         try:
             validate(instance=attributes, schema=product_schema)
             print("✅ Payload is valid!")
-            if auto_filled_fields:
-                print(f"   📝 Auto-filled {len(auto_filled_fields)} non-spreadsheet required fields with mock data")
-            if attempts > 1:
-                print(f"   (after {attempts-1} auto-corrections)")
             return True
             
         except ValidationError as e:
@@ -441,7 +437,6 @@ def validate_payload(payload, product_schema, auto_fix=True, max_retries=50, mar
                     # Check if we already tried to add this field and failed significantly
                     # allow one retry if it was removed, but check recursion
                     if missing_field in removed_fields:
-                        print(f"⚠️  Required field '{missing_field}' was previously removed as invalid. Attempting to re-add with robust mock.")
                         if missing_field in schema_properties:
                              field_props = schema_properties[missing_field]
                              # Force regeneration
@@ -452,7 +447,6 @@ def validate_payload(payload, product_schema, auto_fix=True, max_retries=50, mar
                              removed_fields.remove(missing_field)
                              continue
                         else:
-                             print(f"❌ Cannot auto-fix '{missing_field}': not in schema properties")
                              return False
                     
                     # Check if this is a spreadsheet field
@@ -469,7 +463,6 @@ def validate_payload(payload, product_schema, auto_fix=True, max_retries=50, mar
                         mock_value = get_mock_value_for_field(missing_field, field_props, schema_properties, marketplace_id, language_tag)
                         attributes[missing_field] = mock_value
                         auto_filled_fields.append(missing_field)
-                        print(f"🔧 Auto-filled required field '{missing_field}' with mock data")
                         
                         # If we just added 'ghs', double check we didn't miss its dependencies inside get_mock
                         continue
@@ -492,7 +485,6 @@ def validate_payload(payload, product_schema, auto_fix=True, max_retries=50, mar
                             if field_name in attributes:
                                 del attributes[field_name]
                                 removed_fields.add(field_name)
-                                print(f"🔧 Removed invalid optional spreadsheet field: '{field_name}'")
                                 continue
                     else:
                         # Not a spreadsheet field - try to fix or remove
@@ -504,7 +496,6 @@ def validate_payload(payload, product_schema, auto_fix=True, max_retries=50, mar
                                 field_props = schema_properties.get(field_name, {})
                                 mock_value = get_mock_value_for_field(field_name, field_props, schema_properties, marketplace_id, language_tag)
                                 attributes[field_name] = mock_value
-                                print(f"🔧 Retrying auto-fill for '{field_name}' with improved mock data")
                                 continue
                             else:
                                 print(f"⚠️  Cannot auto-fix required field '{field_name}'")
@@ -515,7 +506,6 @@ def validate_payload(payload, product_schema, auto_fix=True, max_retries=50, mar
                             if field_name in attributes:
                                 del attributes[field_name]
                                 removed_fields.add(field_name)
-                                print(f"🔧 Removed problematic optional field: '{field_name}' (Error: {e.message})")
                                 continue
             
             # For any other validation error
@@ -528,7 +518,6 @@ def validate_payload(payload, product_schema, auto_fix=True, max_retries=50, mar
                     if field_name not in removed_fields or field_retry_counts.get(field_name, 0) < 2:
                         field_props = schema_properties.get(field_name, {})
                         if field_props:
-                            print(f"🔧 Attempting to fix required field '{field_name}'...")
                             # Remove it and let the required field logic re-add it OR overwrite
                             # If we just delete it, the next loop will see it missing and add it back (infinite loop potential)
                             # So better to overwrite it with a new mock value
@@ -540,7 +529,6 @@ def validate_payload(payload, product_schema, auto_fix=True, max_retries=50, mar
                     if field_name in attributes:
                         del attributes[field_name]
                         removed_fields.add(field_name)
-                        print(f"🔧 Removed problematic optional field: '{field_name}' (Error: {e.message})")
                         continue
             
             # Can't auto-fix or it's a spreadsheet field error

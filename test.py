@@ -18,20 +18,6 @@ SETTINGS = Settings()
 ACCESS_TOKEN = get_access_token(SETTINGS)
 DATA = get_products(SHEET_ID)
 
-
-
-# prType = get_product_type(data[3], access_token)[0]["name"]
-#
-# schema = get_definitions_product_type(prType, access_token)['schema']
-# schema_url = schema['link']['resource']
-# response = requests.get(schema_url)
-#
-# print(build_payload(response.json()))
-
-# 
-
-
-
 for row in DATA:
     productType = get_product_type(row["title"], ACCESS_TOKEN)['productTypes']
     if not productType:
@@ -64,31 +50,10 @@ for row in DATA:
                 feedId = feed["feedId"]
                 status = get_feed_status("https://sellingpartnerapi-na.amazon.com", ACCESS_TOKEN, feedId)
                 print(status)
+            else:
+                print(f"❌ Feed is not created for {row['title']}")
             print("--------------------------------")
         
         else:
             print(f"❌ Payload is not valid for {row['title']}")
             print("--------------------------------")
-
-#
-#
-
-
-
-
-
-
-
-#
-# search_url = 
-#
-# headers = {
-#     "accept": "application/json",
-#     "x-amz-access-token":access_token,
-# }
-#
-# params = {"marketplaceIds": "ATVPDKIKX0DER",
-#           "itemName": "Door strike"}
-#
-# response = rq.get(search_url, headers=headers, params=params)
-# print(response.json())
