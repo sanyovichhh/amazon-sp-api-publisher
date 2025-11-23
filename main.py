@@ -19,7 +19,7 @@ SHEET_ID = os.getenv("SHEET_ID")
 SETTINGS = Settings()
 ACCESS_TOKEN = get_access_token(SETTINGS)
 DATA = get_products(SHEET_ID)
-print(ACCESS_TOKEN)
+
 
 for row in DATA:
     productType = get_product_type(row["title"], ACCESS_TOKEN)['productTypes']

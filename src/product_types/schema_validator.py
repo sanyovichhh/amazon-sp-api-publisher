@@ -36,6 +36,9 @@ def _handle_validation_error(e, attributes, schema_properties, required_fields,
                            removed_fields, field_retry_counts, 
                            auto_fix, marketplace_id, language_tag):
     
+    """
+    Handle validation error.
+    """
     error_path = list(e.path)
     field_name = error_path[0] if error_path else None
     
