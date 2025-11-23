@@ -1,8 +1,8 @@
 import requests
+from src.config.constants import DEFINITIONS_PRODUCT_TYPES_URL, MARKETPLACE_ID_US
 
 
 def get_product_type(product_title: str, access_token: str) -> dict:
-    url = "https://sellingpartnerapi-na.amazon.com/definitions/2020-09-01/productTypes"
 
     headers = {
         "accept": "application/json",
@@ -10,9 +10,9 @@ def get_product_type(product_title: str, access_token: str) -> dict:
     }
 
     params = {
-        "marketplaceIds": "ATVPDKIKX0DER",
+        "marketplaceIds": MARKETPLACE_ID_US,
         "itemName": product_title
     }
-    response = requests.get(url, headers=headers, params=params)
+    response = requests.get(DEFINITIONS_PRODUCT_TYPES_URL, headers=headers, params=params)
     return response.json()
     

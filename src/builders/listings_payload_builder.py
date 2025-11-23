@@ -1,4 +1,6 @@
-def build_payload(schema, product, product_type, requirements, marketplace_id="ATVPDKIKX0DER", language_tag="en_US", currency="USD"):
+from src.config.constants import MARKETPLACE_ID_US
+
+def build_payload(schema, product, product_type, requirements, marketplace_id=MARKETPLACE_ID_US, language_tag="en_US", currency="USD"):
     title = product["title"]
 
     payload = {
@@ -6,158 +8,72 @@ def build_payload(schema, product, product_type, requirements, marketplace_id="A
         "requirements": requirements,
     }
 
-    # ONLY the 20 fields from the spreadsheet
+    def _attr(val, lang=False):
+        if not val: return []
+        item = {"value": val, "marketplace_id": marketplace_id}
+        if lang: item["language_tag"] = language_tag
+        return [item]
+
+    def _img(url):
+        return [{"media_location": url, "marketplace_id": marketplace_id}] if url else []
+
+    def _bullets():
+        points = []
+        for key in ["bullet 1", "bullet 2", "bullet 3", "bullet 4", "bullet5"]:
+            val = product.get(key)
+            if val:
+                points.append({
+                    "value": val,
+                    "language_tag": language_tag,
+                    "marketplace_id": marketplace_id
+                })
+        return points
+
     attributes = {
-        # Field 20: upc -> externally_assigned_product_identifier
         "externally_assigned_product_identifier": [{
             "type": "upc",
-            "value": str(product["upc"]) if product.get("upc") else "",
+            "value": str(product.get("upc")),
             "marketplace_id": marketplace_id
-        }],
+        }] if product.get("upc") else [],
         
-        # Field 10: product description
-        "product_description": [{
-            "value": product["product description"],
-            "language_tag": language_tag,
-            "marketplace_id": marketplace_id
-        }],
+        "product_description": _attr(product.get("product description"), lang=True),
+        "item_name": _attr(title, lang=True),
+        "bullet_point": _bullets(),
         
-        # Field 9: title -> item_name
-        "item_name": [{
-            "value": title,
-            "language_tag": language_tag,
-            "marketplace_id": marketplace_id
-        }],
+        "part_number": _attr(product.get("MPN/Model Part Number")),
+        "color": _attr(product.get("Color"), lang=True),
+        "model_name": _attr(product.get("Model Name/Model"), lang=True),
         
-        # Fields 11-15: bullet 1-5 -> bullet_point
-        "bullet_point": [{
-            "value": product["bullet 1"],
-            "language_tag": language_tag,
-            "marketplace_id": marketplace_id
-        }, {
-            "value": product["bullet 2"],
-            "language_tag": language_tag,
-            "marketplace_id": marketplace_id
-        }, {
-            "value": product["bullet 3"],
-            "language_tag": language_tag,
-            "marketplace_id": marketplace_id
-        }, {
-            "value": product["bullet 4"],
-            "language_tag": language_tag,
-            "marketplace_id": marketplace_id
-        }, {
-            "value": product["bullet5"],
-            "language_tag": language_tag,
-            "marketplace_id": marketplace_id
-        }],
-        
-        # Field 6: MPN/Model Part Number -> part_number
-        "part_number": [{
-            "value": product["MPN/Model Part Number"],
-            "marketplace_id": marketplace_id
-        }],
-        
-        # Field 7: Color
-        "color": [{
-            "value": product["Color"],
-            "language_tag": language_tag,
-            "marketplace_id": marketplace_id
-        }],
-        
-        # Field 8: Model Name/Model -> model_name
-        "model_name": [{
-            "value": product["Model Name/Model"],
-            "language_tag": language_tag,
-            "marketplace_id": marketplace_id
-        }],
-        
-        # Fields 3 & 4: stock + handling-time -> fulfillment_availability
         "fulfillment_availability": [{
             "fulfillment_channel_code": "DEFAULT",
-            "quantity": int(product["stock"]) if product.get("stock") else 0,
-            "lead_time_to_ship_max_days": int(product["handling-time"]) if product.get("handling-time") else 1
+            "quantity": int(product.get("stock", 0) or 0),
+            "lead_time_to_ship_max_days": int(product.get("handling-time", 1) or 1)
         }],
         
-        # Field 2: price amazon -> purchasable_offer
         "purchasable_offer": [{
             "marketplace_id": marketplace_id,
             "currency": currency,
-            "our_price": [{
-                "schedule": [{
-                    "value_with_tax": float(product["price amazon"]) if product.get("price amazon") else 1.0
-                }]
-            }]
+            "our_price": [{"schedule": [{"value_with_tax": float(product.get("price amazon", 0) or 0)}]}]
         }],
         
-        # Field 5: merchant_shipping_group_name
-        "merchant_shipping_group": [{
-            "value": product["merchant_shipping_group_name"],
-            "marketplace_id": marketplace_id
-        }] if product.get("merchant_shipping_group_name") else [],
+        "merchant_shipping_group": _attr(product.get("merchant_shipping_group_name")),
         
-        # Field 16: image1 -> main_product_image_locator
-        "main_product_image_locator": [{
-            "media_location": product["image1"],
-            "marketplace_id": marketplace_id
-        }] if product.get("image1") else [],
-        
-        # Field 17: image2 -> other_product_image_locator_1
-        "other_product_image_locator_1": [{
-            "media_location": product["image2"],
-            "marketplace_id": marketplace_id
-        }] if product.get("image2") else [],
-        
-        # Field 18: image3 -> other_product_image_locator_2
-        "other_product_image_locator_2": [{
-            "media_location": product["image3"],
-            "marketplace_id": marketplace_id
-        }] if product.get("image3") else [],
-        
-        # Field 19: image4 -> other_product_image_locator_3
-        "other_product_image_locator_3": [{
-            "media_location": product["image4"],
-            "marketplace_id": marketplace_id
-        }] if product.get("image4") else []
-        
-        # ALL OTHER REQUIRED FIELDS will be auto-filled by the validator with appropriate mock data
+        "main_product_image_locator": _img(product.get("image1")),
+        "other_product_image_locator_1": _img(product.get("image2")),
+        "other_product_image_locator_2": _img(product.get("image3")),
+        "other_product_image_locator_3": _img(product.get("image4")),
     }
 
-    # Note: supplier_declared_has_product_identifier_exemption is NOT in the 20 spreadsheet fields
-    # It will be auto-filled by the validator
-    
-    required = schema['required']
     attr = schema['properties']
-
-    # Спочатку видаляємо поля, яких немає в схемі
     fields_to_remove = [field for field in list(attributes.keys()) if field not in attr]
     for field in fields_to_remove:
         del attributes[field]
-    
-    # Не додаємо "умовно обов'язкові" поля як порожні значення
-    # Це викликає помилки валідації, якщо поля мають обмеження на мінімальну кількість елементів
-    # Краще не надсилати поле взагалі, ніж надсилати порожнє значення
-    
-    missing_required = [field for field in required if field not in attributes]
-    
-    # Обробляємо обов'язкові поля (показуємо попередження про відсутні)
-    for field_name in required:
-        if field_name not in attributes:
-            # Не додаємо порожні значення автоматично, це зробить валідатор
-            pass
-    
-    # Перевіряємо ВСІ поля в attributes і приводимо їх до правильного типу
+
     for field_name in list(attributes.keys()):
         if field_name in attr:
             field_props = attr[field_name]
-            field_type = field_props.get('type', None)
-            
-            # Якщо поле має бути масивом, але воно не є масивом, перетворюємо його
-            if field_type == "array" and not isinstance(attributes[field_name], list):
-                if attributes[field_name] is not None:
-                    attributes[field_name] = [attributes[field_name]]
-                else:
-                    attributes[field_name] = []
-    
+            if field_props.get('type') == "array" and not isinstance(attributes[field_name], list):
+                attributes[field_name] = [attributes[field_name]] if attributes[field_name] is not None else []
+
     payload["attributes"] = attributes
     return payload

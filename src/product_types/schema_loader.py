@@ -1,15 +1,14 @@
 import requests
-
-url = "https://sellingpartnerapi-na.amazon.com/definitions/2020-09-01/productTypes"
+from src.config.constants import DEFINITIONS_PRODUCT_TYPES_URL, MARKETPLACE_ID_US
 
 def get_definitions_product_type(product_type, access_token):
-    uri = url + f"/{product_type}"
+    uri = DEFINITIONS_PRODUCT_TYPES_URL + f"/{product_type}"
     headers = {
         "accept": "application/json",
         "x-amz-access-token":access_token,
     }
     params = {
-        "marketplaceIds": "ATVPDKIKX0DER"
+        "marketplaceIds": MARKETPLACE_ID_US
     }
     response = requests.get(uri, headers=headers, params=params)
     return response.json()
